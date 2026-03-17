@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Santuarios</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#07070a; --gold:#C9A84C; --gold-soft:rgba(201,168,76,0.12);
+      --gold-glow:rgba(201,168,76,0.35); --text:#E8E0D0; --text-dim:#9a9080;
+      --teal:#4ecdc4; --violet:#9b72cf; --violet-soft:rgba(155,114,207,0.08);
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{background:var(--bg);color:var(--text);font-family:'Cormorant Garamond',Georgia,serif;min-height:100vh;overflow-x:hidden;}
+    #cosmos{position:fixed;inset:0;pointer-events:none;z-index:0;}
+
+    /* SETUP */
+    #setup-screen{
+      position:fixed;inset:0;z-index:100;display:flex;align-items:center;
+      justify-content:center;background:var(--bg);padding:2rem;
+    }
+    .setup-box{max-width:460px;width:100%;text-align:center;}
+    .setup-glyph{font-size:3rem;display:block;margin-bottom:1.5rem;opacity:0.7;}
+    .setup-box h2{font-family:'Cinzel Decorative',serif;font-size:1.3rem;color:var(--gold);margin-bottom:0.75rem;letter-spacing:0.05em;}
+    .setup-box p{font-size:1.05rem;color:var(--text-dim);margin-bottom:1.75rem;line-height:1.7;font-style:italic;}
+    .setup-box input{
+      width:100%;padding:1rem 1.25rem;background:rgba(255,255,255,0.04);
+      border:1px solid rgba(201,168,76,0.3);border-radius:4px;color:var(--text);
+      font-family:'Cormorant Garamond',serif;font-size:1rem;margin-bottom:1.25rem;
+      outline:none;transition:border-color 0.3s;
+    }
+    .setup-box input:focus{border-color:var(--gold);}
+    .setup-box input::placeholder{color:var(--text-dim);}
+    .btn-primary{
+      background:transparent;border:1px solid var(--gold);color:var(--gold);
+      font-family:'Cinzel Decorative',serif;font-size:0.82rem;letter-spacing:0.12em;
+      padding:0.9rem 2.5rem;cursor:pointer;transition:all 0.3s;text-transform:uppercase;
+    }
+    .btn-primary:hover{background:var(--gold-soft);box-shadow:0 0 24px var(--gold-glow);}
+    .setup-link{display:inline-block;margin-top:1.5rem;color:var(--text-dim);font-size:0.85rem;text-decoration:none;border-bottom:1px solid rgba(201,168,76,0.3);padding-bottom:2px;transition:color 0.3s;}
+    .setup-link:hover{color:var(--gold);}
+
+    /* HOME */
+    #home-screen{
+      position:relative;z-index:10;min-height:100vh;
+      display:none;flex-direction:column;align-items:center;justify-content:center;
+      padding:2rem;text-align:center;
+    }
+    .logo-text{font-family:'Cinzel Decorative',serif;font-size:clamp(2rem,6vw,4rem);color:var(--gold);letter-spacing:0.15em;text-shadow:0 0 60px var(--gold-glow);margin-bottom:0.5rem;}
+    .logo-sub{font-style:italic;font-size:clamp(0.9rem,2.5vw,1.15rem);color:var(--text-dim);letter-spacing:0.2em;margin-bottom:0.6rem;}
+    .logo-tagline{font-size:0.75rem;letter-spacing:0.18em;color:rgba(155,114,207,0.55);text-transform:uppercase;margin-bottom:4rem;}
+    .portal-wrap{position:relative;width:220px;height:220px;margin:0 auto 2rem;cursor:pointer;}
+    .portal-ring{position:absolute;inset:0;border-radius:50%;border:1px solid var(--gold);opacity:0.4;animation:ring-pulse 4s ease-in-out infinite;}
+    .portal-ring:nth-child(2){inset:-16px;border-color:var(--teal);opacity:0.15;animation-delay:1s;}
+    .portal-ring:nth-child(3){inset:-32px;border-color:var(--violet);opacity:0.07;animation-delay:2s;}
+    .portal-core{
+      position:absolute;inset:0;border-radius:50%;
+      background:radial-gradient(circle at center,rgba(201,168,76,0.18) 0%,rgba(78,205,196,0.06) 50%,transparent 70%);
+      display:flex;align-items:center;justify-content:center;transition:all 0.4s;
+    }
+    .portal-wrap:hover .portal-core{
+      background:radial-gradient(circle at center,rgba(201,168,76,0.32) 0%,rgba(78,205,196,0.12) 50%,transparent 70%);
+      box-shadow:0 0 70px var(--gold-glow);
+    }
+    .portal-symbol{font-size:4.5rem;line-height:1;user-select:none;animation:symbol-breathe 6s ease-in-out infinite;}
+    .portal-label{font-family:'Cinzel Decorative',serif;font-size:0.68rem;letter-spacing:0.2em;color:var(--text-dim);text-transform:uppercase;margin-top:1rem;}
+    @keyframes ring-pulse{0%,100%{transform:scale(1);opacity:0.4}50%{transform:scale(1.04);opacity:0.2}}
+    @keyframes symbol-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+
+    /* LOADING */
+    #loading-screen{display:none;position:fixed;inset:0;z-index:50;background:var(--bg);align-items:center;justify-content:center;flex-direction:column;gap:2rem;}
+    .loading-orb{width:80px;height:80px;border-radius:50%;background:radial-gradient(circle,rgba(201,168,76,0.45),transparent);animation:orb-pulse 2s ease-in-out infinite;box-shadow:0 0 40px var(--gold-glow);}
+    @keyframes orb-pulse{0%,100%{transform:scale(0.8);opacity:0.5}50%{transform:scale(1.2);opacity:1}}
+    .loading-text{font-style:italic;font-size:1.1rem;color:var(--text-dim);letter-spacing:0.1em;animation:text-fade 3s ease-in-out infinite;}
+    @keyframes text-fade{0%,100%{opacity:0.4}50%{opacity:1}}
+
+    /* EXPERIENCIA */
+    #experience-screen{display:none;position:fixed;inset:0;z-index:40;overflow:hidden;}
+    #scene-bg{position:absolute;inset:0;transition:background 2s ease;animation:scene-breathe 20s ease-in-out infinite alternate;}
+    @keyframes scene-breathe{0%{filter:brightness(0.85) saturate(1)}100%{filter:brightness(1.05) saturate(1.15)}}
+    .atmo-layer{position:absolute;inset:0;pointer-events:none;}
+    #atmo-1{animation:atmo-drift1 25s ease-in-out infinite alternate;}
+    #atmo-2{animation:atmo-drift2 35s ease-in-out infinite alternate;}
+    @keyframes atmo-drift1{0%{transform:translate(0,0) scale(1);opacity:0.6}100%{transform:translate(-3%,2%) scale(1.04);opacity:0.9}}
+    @keyframes atmo-drift2{0%{transform:translate(0,0) scale(1.02);opacity:0.4}100%{transform:translate(2%,-1.5%) scale(1);opacity:0.7}}
+    .exp-overlay{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(7,7,10,0.1) 0%,rgba(7,7,10,0) 25%,rgba(7,7,10,0.55) 65%,rgba(7,7,10,0.97) 100%);}
+    .exp-scroll{position:absolute;inset:0;overflow-y:auto;display:flex;flex-direction:column;justify-content:flex-end;}
+    .exp-content{padding:6rem clamp(1.5rem,6vw,7rem) 3rem;animation:content-rise 1.8s ease-out forwards;opacity:0;transform:translateY(24px);}
+    @keyframes content-rise{to{opacity:1;transform:translateY(0)}}
+    .exp-meta{display:flex;gap:0.75rem;flex-wrap:wrap;margin-bottom:1.75rem;}
+    .meta-pill{padding:0.45rem 1.1rem;border:1px solid rgba(201,168,76,0.3);border-radius:100px;font-size:0.8rem;letter-spacing:0.08em;color:var(--gold);background:rgba(7,7,10,0.6);backdrop-filter:blur(6px);}
+    .meta-pill.violet{border-color:rgba(155,114,207,0.35);color:var(--violet);}
+    .meta-pill.teal{border-color:rgba(78,205,196,0.3);color:var(--teal);}
+    .exp-titulo{font-family:'Cinzel Decorative',serif;font-size:clamp(1.4rem,4vw,2.8rem);color:var(--gold);letter-spacing:0.08em;margin-bottom:2.5rem;text-shadow:0 2px 20px rgba(0,0,0,0.8);line-height:1.3;}
+    .section-label{font-family:'Cinzel Decorative',serif;font-size:0.6rem;letter-spacing:0.25em;text-transform:uppercase;margin-bottom:0.75rem;display:flex;align-items:center;gap:0.75rem;}
+    .section-label::after{content:'';flex:1;height:1px;background:currentColor;opacity:0.2;max-width:120px;}
+    .exp-postura{padding:1.5rem 1.75rem;border-left:2px solid var(--teal);background:rgba(78,205,196,0.05);margin-bottom:2.5rem;max-width:65ch;backdrop-filter:blur(4px);}
+    .exp-postura .section-label{color:var(--teal);}
+    .postura-text{font-size:clamp(0.95rem,1.8vw,1.15rem);line-height:1.9;color:rgba(78,205,196,0.88);}
+    .exp-escenario-wrap{margin-bottom:2.5rem;max-width:75ch;}
+    .exp-escenario-wrap .section-label{color:var(--gold);}
+    .exp-escenario{font-size:clamp(1.05rem,2vw,1.35rem);line-height:2;color:rgba(232,224,208,0.93);font-style:italic;text-shadow:0 1px 14px rgba(0,0,0,0.9);}
+    .exp-ejercicio{padding:1.75rem 2rem;border:1px solid rgba(155,114,207,0.25);background:var(--violet-soft);margin-bottom:2.5rem;max-width:70ch;backdrop-filter:blur(4px);position:relative;}
+    .exp-ejercicio::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(to right,transparent,var(--violet),transparent);opacity:0.4;}
+    .exp-ejercicio .section-label{color:var(--violet);}
+    .ejercicio-intro{font-size:1rem;line-height:1.8;color:rgba(200,180,232,0.9);margin-bottom:1rem;font-style:italic;}
+    .ejercicio-pasos{display:flex;flex-direction:column;gap:0.9rem;}
+    .paso{display:flex;gap:1rem;align-items:flex-start;}
+    .paso-num{font-family:'Cinzel Decorative',serif;font-size:0.65rem;color:var(--violet);opacity:0.7;min-width:1.8rem;padding-top:0.2rem;}
+    .paso-text{font-size:clamp(0.9rem,1.6vw,1.05rem);line-height:1.85;color:rgba(200,180,232,0.85);}
+    .exp-actions{display:flex;gap:1rem;flex-wrap:wrap;padding-bottom:1rem;}
+    .btn-nuevo,.btn-salir{background:transparent;font-family:'Cinzel Decorative',serif;font-size:0.68rem;letter-spacing:0.15em;padding:0.8rem 2.2rem;cursor:pointer;transition:all 0.3s;text-transform:uppercase;border:1px solid;}
+    .btn-nuevo{border-color:var(--gold);color:var(--gold);}
+    .btn-nuevo:hover{background:var(--gold-soft);box-shadow:0 0 24px var(--gold-glow);}
+    .btn-salir{border-color:rgba(255,255,255,0.12);color:var(--text-dim);}
+    .btn-salir:hover{border-color:rgba(255,255,255,0.3);color:var(--text);}
+    .float-controls{position:fixed;top:1.5rem;right:1.5rem;z-index:60;display:none;gap:0.5rem;}
+    .ctrl-btn{background:rgba(7,7,10,0.75);backdrop-filter:blur(8px);border:1px solid rgba(201,168,76,0.2);border-radius:100px;color:var(--text-dim);font-family:'Cinzel Decorative',serif;font-size:0.58rem;letter-spacing:0.1em;padding:0.5rem 1rem;cursor:pointer;transition:all 0.3s;text-transform:uppercase;white-space:nowrap;}
+    .ctrl-btn:hover,.ctrl-btn.active{border-color:var(--gold);color:var(--gold);}
+    .error-toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%);background:rgba(160,50,50,0.92);color:white;padding:1rem 2rem;border-radius:4px;font-size:0.9rem;z-index:999;display:none;max-width:90vw;text-align:center;line-height:1.6;}
+  </style>
+</head>
+<body>
+<canvas id="cosmos"></canvas>
+
+<!-- SETUP -->
+<div id="setup-screen">
+  <div class="setup-box">
+    <span class="setup-glyph">◈</span>
+    <h2>Activar Santuarios</h2>
+    <p>Necesitás una clave de API de Gemini — gratuita, tarda 1 minuto obtenerla.</p>
+    <input type="password" id="api-key-input" placeholder="Pegá tu clave AIza..." autocomplete="off" />
+    <button class="btn-primary" id="btn-save-key">Abrir el Portal</button>
+    <br>
+    <a class="setup-link" href="https://aistudio.google.com/app/apikey" target="_blank">→ Obtener clave gratuita en Google AI Studio</a>
+  </div>
+</div>
+
+<!-- HOME -->
+<div id="home-screen">
+  <div class="logo-text">Santuarios</div>
+  <div class="logo-sub">entrenamiento en visualización inmersiva</div>
+  <div class="logo-tagline">sinestesia · hiperfantasia · neuroplasticidad</div>
+  <div class="portal-wrap" id="portal-btn">
+    <div class="portal-ring"></div><div class="portal-ring"></div><div class="portal-ring"></div>
+    <div class="portal-core"><div class="portal-symbol">◬</div></div>
+  </div>
+  <div class="portal-label">toca el portal para comenzar</div>
+</div>
+
+<!-- LOADING -->
+<div id="loading-screen">
+  <div class="loading-orb"></div>
+  <div class="loading-text" id="loading-msg">tejiendo el escenario...</div>
+</div>
+
+<!-- EXPERIENCIA -->
+<div id="experience-screen">
+  <div id="scene-bg"></div>
+  <div class="atmo-layer" id="atmo-1"></div>
+  <div class="atmo-layer" id="atmo-2"></div>
+  <div class="exp-overlay"></div>
+  <div class="exp-scroll">
+    <div class="exp-content">
+      <div class="exp-meta" id="exp-meta"></div>
+      <div class="exp-titulo" id="exp-titulo"></div>
+      <div class="exp-postura">
+        <div class="section-label">I — Preparación Corporal</div>
+        <div class="postura-text" id="exp-postura"></div>
+      </div>
+      <div class="exp-escenario-wrap">
+        <div class="section-label" style="color:var(--gold)">II — Inmersión Sinestésica</div>
+        <div class="exp-escenario" id="exp-escenario"></div>
+      </div>
+      <div class="exp-ejercicio">
+        <div class="section-label">III — Ejercicio de Integración</div>
+        <div class="ejercicio-intro" id="exp-ejercicio-intro"></div>
+        <div class="ejercicio-pasos" id="exp-ejercicio-pasos"></div>
+      </div>
+      <div class="exp-actions">
+        <button class="btn-nuevo" id="btn-nuevo">⟳ Nuevo Santuario</button>
+        <button class="btn-salir" id="btn-salir">← Volver</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="float-controls" id="float-controls">
+  <button class="ctrl-btn" id="music-btn">♪ sonido</button>
+  <button class="ctrl-btn" id="btn-change-key" style="font-size:0.52rem;opacity:0.6">⚙ clave</button>
+</div>
+<div class="error-toast" id="error-toast"></div>
+
+<script>
+// ── PARTÍCULAS ────────────────────────────────────────────────
+const canvas = document.getElementById('cosmos');
+const ctx = canvas.getContext('2d');
+let stars = [];
+function initStars(){
+  canvas.width=window.innerWidth; canvas.height=window.innerHeight;
+  stars=Array.from({length:200},()=>({
+    x:Math.random()*canvas.width,y:Math.random()*canvas.height,
+    r:Math.random()*1.3+0.2,speed:Math.random()*0.1+0.02,
+    opacity:Math.random()*0.5+0.08,drift:(Math.random()-0.5)*0.03,
+    hue:Math.random()>0.85?'v':'g'
+  }));
+}
+function drawStars(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  stars.forEach(s=>{
+    ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+    ctx.fillStyle=s.hue==='v'?`rgba(155,114,207,${s.opacity})`:`rgba(201,168,76,${s.opacity})`;
+    ctx.fill();
+    s.y-=s.speed;s.x+=s.drift;
+    if(s.y<-2){s.y=canvas.height+2;s.x=Math.random()*canvas.width;}
+    if(s.x<-2)s.x=canvas.width;if(s.x>canvas.width+2)s.x=0;
+  });
+  requestAnimationFrame(drawStars);
+}
+window.addEventListener('resize',initStars);
+initStars();drawStars();
+
+// ── API KEY ───────────────────────────────────────────────────
+let apiKey = localStorage.getItem('santuarios_gemini_key')||'';
+
+function init(){
+  if(apiKey){ showScreen('home'); }
+  // setup ya está visible por defecto
+}
+
+document.getElementById('btn-save-key').addEventListener('click', saveKey);
+document.getElementById('api-key-input').addEventListener('keydown', e=>{ if(e.key==='Enter') saveKey(); });
+document.getElementById('btn-change-key').addEventListener('click', ()=>{
+  localStorage.removeItem('santuarios_gemini_key');
+  apiKey='';
+  stopAmbientSound();
+  document.getElementById('experience-screen').style.display='none';
+  document.getElementById('float-controls').style.display='none';
+  showScreen('setup');
+});
+
+function saveKey(){
+  const val=document.getElementById('api-key-input').value.trim();
+  if(!val){ showError('Por favor ingresá tu clave de API'); return; }
+  apiKey=val;
+  localStorage.setItem('santuarios_gemini_key',val);
+  showScreen('home');
+}
+
+// ── UI ────────────────────────────────────────────────────────
+function showScreen(name){
+  document.getElementById('setup-screen').style.display = name==='setup'?'flex':'none';
+  document.getElementById('home-screen').style.display  = name==='home' ?'flex':'none';
+  document.getElementById('loading-screen').style.display='none';
+  document.getElementById('experience-screen').style.display='none';
+}
+
+function showError(msg){
+  const t=document.getElementById('error-toast');
+  t.textContent=msg;t.style.display='block';
+  setTimeout(()=>t.style.display='none',8000);
+}
+
+const loadMsgs=['tejiendo el escenario...','convocando luz y sombra...','abriendo el umbral...','cristalizando la visión...','calibrando sinestesia...','hilando sensaciones...','despertando hiperfantasia...','preparando el cuerpo...'];
+let loadInt;
+function startLoading(){
+  document.getElementById('setup-screen').style.display='none';
+  document.getElementById('home-screen').style.display='none';
+  document.getElementById('experience-screen').style.display='none';
+  document.getElementById('float-controls').style.display='none';
+  document.getElementById('loading-screen').style.display='flex';
+  let i=0; document.getElementById('loading-msg').textContent=loadMsgs[0];
+  loadInt=setInterval(()=>{i=(i+1)%loadMsgs.length;document.getElementById('loading-msg').textContent=loadMsgs[i];},2000);
+}
+function stopLoading(){ clearInterval(loadInt); document.getElementById('loading-screen').style.display='none'; }
+
+// ── FONDOS CSS ────────────────────────────────────────────────
+const scenePalettes={
+  ethereal:{bg:'radial-gradient(ellipse at 40% 30%,#1a1035 0%,#0a0720 40%,#050310 100%)',a1:'radial-gradient(ellipse at 60% 40%,rgba(155,114,207,0.35) 0%,transparent 60%)',a2:'radial-gradient(ellipse at 30% 70%,rgba(78,205,196,0.15) 0%,transparent 55%)'},
+  forest:{bg:'radial-gradient(ellipse at 50% 20%,#0d1f0a 0%,#071208 50%,#040a04 100%)',a1:'radial-gradient(ellipse at 30% 50%,rgba(34,100,40,0.4) 0%,transparent 60%)',a2:'radial-gradient(ellipse at 70% 30%,rgba(120,200,100,0.12) 0%,transparent 50%)'},
+  cosmic:{bg:'radial-gradient(ellipse at 50% 50%,#0a0518 0%,#060310 50%,#020108 100%)',a1:'radial-gradient(ellipse at 70% 20%,rgba(80,40,180,0.4) 0%,transparent 55%)',a2:'radial-gradient(ellipse at 25% 75%,rgba(200,100,50,0.2) 0%,transparent 50%)'},
+  ocean:{bg:'radial-gradient(ellipse at 50% 60%,#041520 0%,#020c18 50%,#010810 100%)',a1:'radial-gradient(ellipse at 40% 40%,rgba(20,100,160,0.45) 0%,transparent 60%)',a2:'radial-gradient(ellipse at 65% 65%,rgba(78,205,196,0.2) 0%,transparent 55%)'},
+  desert:{bg:'radial-gradient(ellipse at 50% 30%,#1c1005 0%,#100a03 50%,#080502 100%)',a1:'radial-gradient(ellipse at 60% 25%,rgba(220,140,40,0.35) 0%,transparent 55%)',a2:'radial-gradient(ellipse at 30% 65%,rgba(180,80,20,0.2) 0%,transparent 50%)'},
+  crystal:{bg:'radial-gradient(ellipse at 50% 40%,#0e1520 0%,#070e18 50%,#040810 100%)',a1:'radial-gradient(ellipse at 55% 35%,rgba(150,200,255,0.25) 0%,transparent 55%)',a2:'radial-gradient(ellipse at 35% 60%,rgba(200,150,255,0.18) 0%,transparent 50%)'},
+  temple:{bg:'radial-gradient(ellipse at 50% 40%,#150c05 0%,#0d0703 50%,#070402 100%)',a1:'radial-gradient(ellipse at 50% 30%,rgba(201,168,76,0.3) 0%,transparent 55%)',a2:'radial-gradient(ellipse at 40% 70%,rgba(180,80,30,0.2) 0%,transparent 50%)'},
+  storm:{bg:'radial-gradient(ellipse at 50% 30%,#0d0d12 0%,#07070a 50%,#040408 100%)',a1:'radial-gradient(ellipse at 30% 30%,rgba(80,80,180,0.35) 0%,transparent 55%)',a2:'radial-gradient(ellipse at 70% 60%,rgba(150,150,200,0.15) 0%,transparent 50%)'},
+  void:{bg:'radial-gradient(ellipse at 50% 50%,#08060e 0%,#040308 50%,#020204 100%)',a1:'radial-gradient(ellipse at 50% 50%,rgba(100,60,200,0.2) 0%,transparent 60%)',a2:'radial-gradient(ellipse at 50% 50%,rgba(60,30,120,0.15) 0%,transparent 40%)'},
+  luminous:{bg:'radial-gradient(ellipse at 50% 35%,#18120a 0%,#0e0c06 50%,#080603 100%)',a1:'radial-gradient(ellipse at 50% 30%,rgba(255,220,100,0.3) 0%,transparent 55%)',a2:'radial-gradient(ellipse at 40% 60%,rgba(255,160,60,0.18) 0%,transparent 50%)'}
+};
+function applyScenePalette(mood){
+  const p=scenePalettes[mood]||scenePalettes.ethereal;
+  document.getElementById('scene-bg').style.background=p.bg;
+  document.getElementById('atmo-1').style.background=p.a1;
+  document.getElementById('atmo-2').style.background=p.a2;
+}
+
+// ── WEB AUDIO ─────────────────────────────────────────────────
+let audioCtx=null,audioNodes=[],musicPlaying=false,currentMood='ethereal';
+const audioProfiles={
+  ethereal:{base:80,harmonics:[1,1.5,2,3],filterFreq:800,reverbTime:6,oscType:'sine',noiseAmt:0.04},
+  forest:{base:60,harmonics:[1,2,3,4],filterFreq:1200,reverbTime:4,oscType:'sine',noiseAmt:0.08},
+  cosmic:{base:40,harmonics:[1,1.33,1.77,2],filterFreq:600,reverbTime:8,oscType:'sine',noiseAmt:0.03},
+  ocean:{base:55,harmonics:[1,1.5,2,2.5],filterFreq:500,reverbTime:5,oscType:'sine',noiseAmt:0.12},
+  desert:{base:70,harmonics:[1,2,3],filterFreq:900,reverbTime:3,oscType:'triangle',noiseAmt:0.06},
+  crystal:{base:220,harmonics:[1,2,4,8],filterFreq:2000,reverbTime:7,oscType:'sine',noiseAmt:0.02},
+  temple:{base:60,harmonics:[1,1.5,2,4],filterFreq:700,reverbTime:8,oscType:'sine',noiseAmt:0.03},
+  storm:{base:45,harmonics:[1,1.2,1.8,2.4],filterFreq:400,reverbTime:4,oscType:'sawtooth',noiseAmt:0.2},
+  void:{base:30,harmonics:[1,2,3],filterFreq:300,reverbTime:10,oscType:'sine',noiseAmt:0.02},
+  luminous:{base:110,harmonics:[1,1.5,2,3,4],filterFreq:1500,reverbTime:5,oscType:'sine',noiseAmt:0.03}
+};
+function createReverb(ctx,time){
+  const conv=ctx.createConvolver(),rate=ctx.sampleRate,len=rate*time;
+  const buf=ctx.createBuffer(2,len,rate);
+  for(let c=0;c<2;c++){const d=buf.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2);}
+  conv.buffer=buf;return conv;
+}
+function startAmbientSound(mood){
+  stopAmbientSound();
+  try{
+    audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+    const profile=audioProfiles[mood]||audioProfiles.ethereal;
+    const master=audioCtx.createGain();
+    master.gain.setValueAtTime(0,audioCtx.currentTime);
+    master.gain.linearRampToValueAtTime(0.18,audioCtx.currentTime+3);
+    master.connect(audioCtx.destination);
+    const reverb=createReverb(audioCtx,profile.reverbTime);
+    const filter=audioCtx.createBiquadFilter();
+    filter.type='lowpass';filter.frequency.value=profile.filterFreq;
+    filter.connect(reverb);reverb.connect(master);
+    profile.harmonics.forEach((ratio,i)=>{
+      const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+      osc.type=profile.oscType;osc.frequency.value=profile.base*ratio;
+      const vol=0.08/(i+1);
+      gain.gain.setValueAtTime(0,audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(vol,audioCtx.currentTime+2+i);
+      const lfo=audioCtx.createOscillator(),lfoGain=audioCtx.createGain();
+      lfo.frequency.value=0.05+i*0.02;lfoGain.gain.value=profile.base*ratio*0.008;
+      lfo.connect(lfoGain);lfoGain.connect(osc.frequency);lfo.start();
+      osc.connect(gain);gain.connect(filter);osc.start();
+      audioNodes.push(osc,lfo,gain,lfoGain);
+    });
+    if(profile.noiseAmt>0){
+      const bufSize=audioCtx.sampleRate*2,noiseBuf=audioCtx.createBuffer(1,bufSize,audioCtx.sampleRate);
+      const nd=noiseBuf.getChannelData(0);for(let i=0;i<bufSize;i++)nd[i]=Math.random()*2-1;
+      const ns=audioCtx.createBufferSource();ns.buffer=noiseBuf;ns.loop=true;
+      const ng=audioCtx.createGain();ng.gain.value=profile.noiseAmt*0.15;
+      const nf=audioCtx.createBiquadFilter();nf.type='bandpass';nf.frequency.value=profile.filterFreq*0.5;
+      ns.connect(nf);nf.connect(ng);ng.connect(filter);ns.start();
+      audioNodes.push(ns,ng,nf);
+    }
+    audioNodes.push(master,reverb,filter);
+    musicPlaying=true;
+    const btn=document.getElementById('music-btn');
+    btn.textContent='♪ sonido ON';btn.classList.add('active');
+  }catch(e){console.warn('Audio:',e);}
+}
+function stopAmbientSound(){
+  if(audioCtx){
+    try{audioNodes.forEach(n=>{try{n.stop&&n.stop();n.disconnect&&n.disconnect();}catch(e){}});audioCtx.close();}catch(e){}
+    audioCtx=null;audioNodes=[];
+  }
+  musicPlaying=false;
+  const btn=document.getElementById('music-btn');
+  if(btn){btn.textContent='♪ sonido';btn.classList.remove('active');}
+}
+document.getElementById('music-btn').addEventListener('click',()=>{
+  if(musicPlaying)stopAmbientSound();
+  else startAmbientSound(currentMood);
+});
+
+// ── GEMINI API ────────────────────────────────────────────────
+async function llamarGemini(){
+  const prompt=`Eres el motor generativo de SANTUARIOS — sistema de entrenamiento en sinestesia, hiperfantasia y neuroplasticidad.
+
+Genera una experiencia completamente única e irrepetible cada vez.
+
+Responde ÚNICAMENTE con JSON válido sin markdown ni texto extra:
+
+{"titulo":"nombre poético del santuario máximo 6 palabras","sensacion":"3-5 palabras sensación dominante","nivel":"uno de: Umbral / Corriente / Mundo / Fusión","musica":"uno de: ethereal / forest / cosmic / ocean / desert / crystal / temple / storm / void / luminous","postura":"instrucción preparatoria detallada: posición del cuerpo, cómo apoyar las manos, orientación de la columna, posición de la cabeza, qué hacer con los ojos, patrón respiratorio específico. Tono suave y guía.","escenario":"párrafo inmersivo 5-7 oraciones segunda persona del presente. Riqueza sensorial total. Sinestesia real: sonidos tienen color, la luz tiene textura y temperatura, el silencio tiene sabor.","ejercicio_intro":"una oración que introduce el ejercicio relacionada con el escenario específico","ejercicio_pasos":["sinestesia activa: instrucción para cruce sensorial en este escenario","hiperfantasia: instrucción para ampliar o modular el escenario mentalmente","neuroplasticidad: acción que ancle la experiencia en el cuerpo o la memoria","integración: cómo cerrar y traer algo del santuario al mundo ordinario"]}`;
+
+  const res=await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
+    {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        contents:[{parts:[{text:prompt}]}],
+        generationConfig:{temperature:1.2,maxOutputTokens:1200}
+      })
+    }
+  );
+  if(!res.ok){
+    const err=await res.json().catch(()=>({}));
+    const msg=err.error?.message||`HTTP ${res.status}`;
+    if(res.status===400||res.status===403){
+      localStorage.removeItem('santuarios_gemini_key');apiKey='';
+      showScreen('setup');
+      throw new Error('Clave inválida. Ingresá una nueva clave de Gemini.');
+    }
+    throw new Error(msg);
+  }
+  const data=await res.json();
+  const raw=data.candidates?.[0]?.content?.parts?.[0]?.text||'';
+  const clean=raw.replace(/```json|```/g,'').trim();
+  return JSON.parse(clean);
+}
+
+// ── GENERADOR ─────────────────────────────────────────────────
+async function generarExperiencia(){
+  startLoading();stopAmbientSound();
+  try{
+    const exp=await llamarGemini();
+    currentMood=exp.musica||'ethereal';
+    document.getElementById('exp-meta').innerHTML=`
+      <div class="meta-pill"><span style="opacity:0.5">✦</span> ${exp.sensacion||''}</div>
+      <div class="meta-pill violet">${exp.nivel||'Umbral'}</div>
+      <div class="meta-pill teal">${currentMood}</div>
+    `;
+    document.getElementById('exp-titulo').textContent=exp.titulo||'Santuario';
+    document.getElementById('exp-postura').textContent=exp.postura||'';
+    document.getElementById('exp-escenario').textContent=exp.escenario||'';
+    document.getElementById('exp-ejercicio-intro').textContent=exp.ejercicio_intro||'';
+    const pasos=exp.ejercicio_pasos||[];
+    document.getElementById('exp-ejercicio-pasos').innerHTML=pasos.map((p,i)=>
+      `<div class="paso"><div class="paso-num">0${i+1}</div><div class="paso-text">${p}</div></div>`
+    ).join('');
+    applyScenePalette(currentMood);
+    stopLoading();
+    document.getElementById('experience-screen').style.display='block';
+    document.getElementById('float-controls').style.display='flex';
+    const content=document.querySelector('.exp-content');
+    content.style.animation='none';void content.offsetWidth;
+    content.style.animation='content-rise 1.8s ease-out forwards';
+    document.querySelector('.exp-scroll').scrollTop=0;
+    setTimeout(()=>startAmbientSound(currentMood),500);
+  }catch(e){
+    stopLoading();
+    if(apiKey) document.getElementById('home-screen').style.display='flex';
+    showError(e.message);console.error(e);
+  }
+}
+
+function volver(){
+  document.getElementById('experience-screen').style.display='none';
+  document.getElementById('float-controls').style.display='none';
+  stopAmbientSound();
+  document.getElementById('home-screen').style.display='flex';
+}
+
+document.getElementById('portal-btn').addEventListener('click',generarExperiencia);
+document.getElementById('btn-nuevo').addEventListener('click',generarExperiencia);
+document.getElementById('btn-salir').addEventListener('click',volver);
+
+init();
+</script>
+</body>
+</html>
